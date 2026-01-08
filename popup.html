@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOCKS5 Switch</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fb;
+      --card-bg: #ffffff;
+      --border: #d7d8df;
+      --text-strong: #0f1729;
+      --muted: #5f6473;
+      --accent: #2563eb;
+      --accent-hover: #1d4fd8;
+      --shadow: 0 8px 18px rgba(15, 23, 41, 0.12);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+    html {
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      padding: 12px 10px;
+      width: 320px;
+      background: var(--bg);
+      color: var(--text-strong);
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      letter-spacing: 0.2px;
+      color: #0b1733;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 0;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .status-section {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(37, 99, 235, 0.04));
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(37, 99, 235, 0.18);
+    }
+    .status-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .status-subtitle {
+      margin: 0;
+      font-size: 11px;
+      color: rgba(15, 23, 42, 0.58);
+    }
+    .config-section {
+      padding: 12px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    label {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      color: var(--muted);
+      transition: color 0.18s ease;
+    }
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .switch__track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.16);
+      position: relative;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .switch__thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .switch__label {
+      font-size: 13px;
+    }
+    .switch.switch--inline {
+      justify-content: flex-start;
+    }
+    .switch--on {
+      color: var(--accent);
+    }
+    .switch--on .switch__track {
+      background: var(--accent);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+    .switch--on .switch__thumb {
+      transform: translateX(18px);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .field.field--proxy {
+      background: rgba(37, 99, 235, 0.05);
+      border: 1px solid rgba(37, 99, 235, 0.15);
+      border-radius: 12px;
+      padding: 9px 11px 11px;
+    }
+    .field.field--proxy .group-title {
+      margin-top: 0;
+    }
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      box-sizing: border-box;
+      font-size: 13px;
+      color: #0b1733;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 30px;
+      background-color: #fff;
+      color: #0b1733;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(15, 23, 41, 0.35);
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      outline: none;
+    }
+    textarea {
+      min-height: 88px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      resize: vertical;
+      color: #0b1733;
+    }
+    .custom-select {
+      position: relative;
+    }
+    .custom-select__toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #0f1729;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+    .custom-select__toggle:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      outline: none;
+    }
+    .custom-select__arrow {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--muted);
+      transition: transform 0.18s ease;
+    }
+    .custom-select--open .custom-select__arrow {
+      transform: rotate(180deg);
+    }
+    .custom-select__list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      margin: 0;
+      padding: 6px 0;
+      list-style: none;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 14px 24px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      display: none;
+      max-height: 224px;
+      overflow-y: auto;
+      z-index: 20;
+    }
+    .custom-select--open .custom-select__list {
+      display: block;
+    }
+    .custom-select__item {
+      padding: 8px 12px;
+      font-size: 13px;
+      color: #1f2937;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .custom-select__item:hover {
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--accent);
+    }
+    .custom-select__item.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .group-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2px 0 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .secondary {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .rule-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rule-details {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -4px;
+    }
+    .rule-details button {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(37, 99, 235, 0.2);
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.1s ease, color 0.1s ease;
+    }
+    .rule-details button:hover {
+      background: rgba(37, 99, 235, 0.16);
+    }
+    .rule-actions button,
+    .rule-actions-button,
+    .primary-btn {
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+    }
+    .primary-btn {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .primary-btn:hover {
+      background: var(--accent-hover);
+    }
+    .rule-actions button,
+    .rule-actions-button {
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--accent);
+    }
+    .rule-actions button:hover,
+    .rule-actions-button:hover {
+      background: rgba(37, 99, 235, 0.16);
+    }
+    .footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <section class="status-section">
+      <div class="status-info">
+        <h1>Simple SOCKS5 Switch</h1>
+        <p class="status-subtitle">一键切换代理开关，管理多套规则</p>
+      </div>
+      <label class="switch" for="enabled">
+        <input id="enabled" type="checkbox">
+        <span class="switch__track">
+          <span class="switch__thumb"></span>
+        </span>
+        <span class="switch__label">启用代理</span>
+      </label>
+    </section>
+
+    <section class="config-section">
+      <div class="field">
+        <div class="group-title">
+          <span>转发模式</span>
+          <span class="secondary">全量代理或按规则生效</span>
+        </div>
+        <label class="switch switch--inline" for="forwardAll">
+          <input id="forwardAll" type="checkbox">
+          <span class="switch__track">
+            <span class="switch__thumb"></span>
+          </span>
+          <span class="switch__label">全量转发</span>
+        </label>
+        <span class="secondary">开启后所有请求都会走 SOCKS5，关闭则按下方规则匹配。</span>
+      </div>
+
+      <div class="field">
+        <div class="group-title">
+          <span>规则集</span>
+          <div class="rule-actions">
+            <button id="addRule">新建</button>
+            <button id="renameRule">重命名</button>
+            <button id="deleteRule">删除</button>
+          </div>
+        </div>
+        <div class="custom-select" id="ruleSelect">
+          <button id="ruleSelectToggle" type="button" class="custom-select__toggle">
+            <span id="ruleSelectLabel">默认规则</span>
+            <span class="custom-select__arrow"></span>
+          </button>
+          <ul id="ruleSelectList" class="custom-select__list"></ul>
+        </div>
+        <span>为不同场景保存多套规则，点击切换即可应用。</span>
+      </div>
+
+      <div class="field field--proxy">
+        <div class="group-title">
+          <span>代理设置</span>
+          <span class="secondary">留空将使用默认值</span>
+        </div>
+        <input id="host" type="text" placeholder="SOCKS5 主机，如 127.0.0.1">
+        <input id="port" type="number" min="1" max="65535" placeholder="SOCKS5 端口，如 1080">
+      </div>
+
+      <div class="field">
+        <div class="group-title">
+          <span>域名规则</span>
+          <span class="secondary">每行一个，前缀 . 表示后缀匹配，* 为全部</span>
+        </div>
+        <div class="rule-details">
+          <button id="openRuleDetails" type="button">打开详情</button>
+        </div>
+        <textarea id="domains" placeholder=".example.corp
+.example.internal
+git.example.internal"></textarea>
+      </div>
+
+      <div class="footer">
+        <button id="reset" class="rule-actions-button">示例规则</button>
+        <button id="save" class="primary-btn">保存更改</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

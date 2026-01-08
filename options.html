@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple SOCKS5 Switch 配置</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; margin: 16px; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .row { margin-bottom: 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="number"], textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+    textarea { height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .actions { display: flex; gap: 8px; }
+    button { padding: 8px 12px; }
+    .hint { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Simple SOCKS5 Switch 配置</h1>
+
+  <div class="row">
+    <label>
+      启用代理
+      <input id="enabled" type="checkbox">
+    </label>
+    <div class="hint">勾选后，匹配的域名将通过下方 SOCKS5 设置代理，未匹配域名直连。</div>
+  </div>
+
+  <div class="row">
+    <label>
+      全量转发
+      <input id="forwardAll" type="checkbox">
+    </label>
+    <div class="hint">开启后，只要启用代理，所有请求都会走 SOCKS5，忽略域名规则。</div>
+  </div>
+
+  <div class="row">
+    <label for="host">SOCKS5 主机</label>
+    <input id="host" type="text" placeholder="127.0.0.1">
+  </div>
+
+  <div class="row">
+    <label for="port">SOCKS5 端口</label>
+    <input id="port" type="number" min="1" max="65535" placeholder="1080">
+  </div>
+
+  <div class="row">
+    <label for="domains">内网域名规则（每行一个；前缀 . 表示后缀匹配）</label>
+    <textarea id="domains" placeholder=".example.corp
+.example.internal
+git.example.internal"></textarea>
+  </div>
+
+  <div class="actions">
+    <button id="save">保存</button>
+    <button id="reset">恢复示例</button>
+  </div>
+
+  <div class="hint" style="margin-top:12px;">
+    提示：需要本地已开启 SOCKS5，例如：autossh -M 0 -D 1080 -N -f user@host -p port
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
